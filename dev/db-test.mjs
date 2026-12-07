@@ -293,14 +293,16 @@ ok('push: weekly series (every 2 weeks, skips) and cancelled activities');
 await due('2026-11-01 08:00+02');
 await asUser(U1, () => rpc(A, 'api_sched_update', [kid, { title: 'Λογοθεραπεία', members: [m2], date: '2026-11-10', start: '17:00', end: '17:45', cancelled: true }]));
 await asUser(U1, () => rpc(A, 'api_sched_update', [ser, { title: 'Ποδόσφαιρο', members: [m2], date: '2026-11-03', start: '18:30', end: '19:30', repeatDays: [2, 4], repeatEvery: 2 }, 'following', '2026-11-17']));
+await asUser(U1, () => rpc(A, 'api_sched_update', [kid, { title: 'Λογοθεραπεία 2', members: [m2], date: '2026-11-10', start: '17:00', end: '17:45', cancelled: true }]));
 await asUser(U1, () => rpc(A, 'api_sched_delete', [dad]));
 out = (await due('2026-11-01 08:00+02')).filter((m) => m.endpoint === devB.endpoint).map((m) => `${m.title}|${m.body}`);
 assert.deepEqual(out, [
-  'Ακυρώθηκε: Λογοθεραπεία · Νίκος|Τρίτη 10 Νοεμβρίου · 17:00–17:45',
   'Αλλαγή: Ποδόσφαιρο · Νίκος|Από Τρίτη 17 Νοεμβρίου, κάθε 2 εβδομάδες: Τρι, Πεμ · 18:30–19:30',
   'Διαγραφή: Δουλειά · Γιάννης|Τρίτη 10 Νοεμβρίου · 17:00–18:00',
 ]);
-ok('push: change, cancel and delete texts');
+ok('push: change and delete texts; cancelling or editing a cancelled one sends nothing');
+await asUser(U1, () => rpc(A, 'api_sched_delete', [kid]));
+assert.deepEqual(await due('2026-11-01 08:00+02'), [], 'deleting a cancelled one sends nothing');
 
 // Whose picture: children first, random between two; adults otherwise; nobody or everyone: the logo.
 const kids = [];

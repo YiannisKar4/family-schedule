@@ -28,7 +28,7 @@ Live at **https://yianniskar4.github.io/family-schedule/**
 - Swipe left or right to move a week or a month.
 - **Ειδοποιήσεις** (in Ρυθμίσεις, per device): a reminder before each activity with a time
   (10΄, 15΄, 30΄, 1 or 2 hours), only for the people picked (none picked: everyone; family activities always),
-  and a notice when someone else adds, changes, cancels or deletes something. Tapping one opens that week.
+  and a notice when someone else adds, changes or deletes something (never for a cancelled one). Tapping one opens that week.
   On an iPhone they work only in the app added to the home screen from Safari (iOS 16.4 or later).
   Signing out of a device stops its notifications.
 - **Live**: what someone adds or changes on another phone shows up within a second, with no refresh.
