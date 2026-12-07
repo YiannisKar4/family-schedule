@@ -348,15 +348,15 @@ begin
 end $$;
 
 -- Queues "someone added / changed / deleted this" for the household's other devices.
--- Called by api_sched_add, api_sched_update and api_sched_delete.
+-- Called by api_sched_add, api_sched_update and api_sched_delete. A cancelled activity sends nothing.
 create or replace function _sched_push_change(kind text, e sched_events, members smallint[], what text) returns void
 language plpgsql security definer set search_path = public as $$
 declare h uuid := sched_household();
 begin
-  if h is null or h <> e.household_id then return; end if;
+  if h is null or h <> e.household_id or e.cancelled then return; end if;
   insert into sched_push_changes (household_id, actor, member_ids, who, title, body, on_date)
   values (h, auth.uid(), coalesce(members, '{}'), e.member_ids,
-          case kind when 'add' then 'Νέο' when 'cancel' then 'Ακυρώθηκε' when 'delete' then 'Διαγραφή' else 'Αλλαγή' end
+          case kind when 'add' then 'Νέο' when 'delete' then 'Διαγραφή' else 'Αλλαγή' end
             || ': ' || e.title || coalesce(' · ' || _sched_push_names(h, e.member_ids), ''),
           what, greatest(e.start_date, (now() at time zone 'Europe/Athens')::date));
 end $$;
@@ -589,8 +589,7 @@ begin
            location = r.location, notes = r.notes, cancelled = r.cancelled, repeat_days = r.repeat_days, repeat_every = r.repeat_every,
            repeat_until = r.repeat_until
     where e.id = old.id;
-    perform _sched_push_change(case when r.cancelled and not old.cancelled then 'cancel' else 'update' end,
-                               r, old.member_ids || r.member_ids, _sched_push_when(r));
+    perform _sched_push_change('update', r, old.member_ids || r.member_ids, _sched_push_when(r));
     return json_build_object('ok', true, 'id', old.id);
   end if;
 
@@ -601,8 +600,7 @@ begin
     r.repeat_days := null; r.repeat_until := null; r.repeat_every := 1;
     r.created_by := auth.uid(); r.created_at := now(); r.updated_at := now();
     insert into sched_events select r.*;
-    perform _sched_push_change(case when r.cancelled and not old.cancelled then 'cancel' else 'update' end,
-                               r, old.member_ids || r.member_ids, _sched_push_when(r));
+    perform _sched_push_change('update', r, old.member_ids || r.member_ids, _sched_push_when(r));
     return json_build_object('ok', true, 'id', new_id);
   elsif scope = 'following' then
     if d <= old.start_date then
@@ -614,8 +612,7 @@ begin
     insert into sched_events select r.*;
     update sched_skips s set event_id = new_id where s.event_id = old.id and s.on_date >= d;
     update sched_events c set parent_id = new_id where c.parent_id = old.id and c.parent_date >= d;
-    perform _sched_push_change(case when r.cancelled and not old.cancelled then 'cancel' else 'update' end,
-                               r, old.member_ids || r.member_ids, _sched_push_when(r, d, true));
+    perform _sched_push_change('update', r, old.member_ids || r.member_ids, _sched_push_when(r, d, true));
     return json_build_object('ok', true, 'id', new_id);
   end if;
   raise exception 'Άγνωστη επιλογή: %', scope;
